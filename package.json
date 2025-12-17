@@ -1,0 +1,15 @@
+{
+  "name": "php-test-site",
+  "version": "1.0.0",
+  "description": "Simple Node.js server for PHP test site (serves static HTML files)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["test", "php", "widget"],
+  "author": "",
+  "license": "ISC"
+}
+
+

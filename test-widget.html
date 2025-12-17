@@ -1,0 +1,103 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Widget Test Page</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    .test-result { margin: 10px 0; padding: 10px; border: 1px solid #ccc; }
+    .success { background-color: #d4edda; border-color: #c3e6cb; }
+    .error { background-color: #f8d7da; border-color: #f5c6cb; }
+    .info { background-color: #d1ecf1; border-color: #bee5eb; }
+  </style>
+</head>
+<body>
+  <h1>Widget Loading Test</h1>
+  <div id="results"></div>
+  
+  <script>
+    const baseUrl = 'http://localhost:4173';
+    const results = document.getElementById('results');
+    
+    function addResult(message, type = 'info') {
+      const div = document.createElement('div');
+      div.className = `test-result ${type}`;
+      div.textContent = message;
+      results.appendChild(div);
+      console.log(`[Test] ${message}`);
+    }
+    
+    // Test CSS file
+    fetch(baseUrl + '/vite-project.css')
+      .then(response => {
+        if (response.ok) {
+          addResult('✓ CSS file accessible at ' + baseUrl + '/vite-project.css', 'success');
+        } else {
+          addResult('✗ CSS file not found (Status: ' + response.status + ')', 'error');
+        }
+      })
+      .catch(error => {
+        addResult('✗ CSS file error: ' + error.message, 'error');
+      });
+    
+    // Test JS file
+    fetch(baseUrl + '/qurve-ai-widget.js')
+      .then(response => {
+        if (response.ok) {
+          addResult('✓ JS file accessible at ' + baseUrl + '/qurve-ai-widget.js', 'success');
+        } else {
+          addResult('✗ JS file not found (Status: ' + response.status + ')', 'error');
+        }
+      })
+      .catch(error => {
+        addResult('✗ JS file error: ' + error.message, 'error');
+      });
+    
+    // Load the actual widget
+    addResult('Loading widget files...', 'info');
+    
+    // Load CSS
+    const cssLink = document.createElement('link');
+    cssLink.rel = 'stylesheet';
+    cssLink.href = baseUrl + '/vite-project.css';
+    cssLink.onload = () => addResult('✓ CSS loaded successfully', 'success');
+    cssLink.onerror = () => addResult('✗ CSS failed to load', 'error');
+    document.head.appendChild(cssLink);
+    
+    // Polyfill
+    window.process = { env: { NODE_ENV: 'production' } };
+    
+    // Load JS
+    const jsScript = document.createElement('script');
+    jsScript.src = baseUrl + '/qurve-ai-widget.js';
+    jsScript.defer = true;
+    jsScript.onload = () => {
+      addResult('✓ JS loaded successfully', 'success');
+      setTimeout(() => {
+        if (typeof window.initQurveAIWidget === 'function') {
+          addResult('✓ initQurveAIWidget function available', 'success');
+          try {
+            window.initQurveAIWidget({
+              apiKey: 'test-api-key',
+              clientName: 'Test Widget',
+              env: 'staging',
+              siteType: 'mpa'
+            });
+            addResult('✓ Widget initialized successfully', 'success');
+          } catch (error) {
+            addResult('✗ Widget initialization error: ' + error.message, 'error');
+          }
+        } else {
+          addResult('✗ initQurveAIWidget function not available', 'error');
+        }
+      }, 500);
+    };
+    jsScript.onerror = () => addResult('✗ JS failed to load', 'error');
+    document.head.appendChild(jsScript);
+  </script>
+</body>
+</html>
+
+
+
+

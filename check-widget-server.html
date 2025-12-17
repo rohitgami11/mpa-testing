@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Widget Server Check</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; }
+    .test { margin: 15px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+    .success { background: #d4edda; border-color: #c3e6cb; }
+    .error { background: #f8d7da; border-color: #f5c6cb; }
+    .info { background: #d1ecf1; border-color: #bee5eb; }
+    button { padding: 10px 20px; margin: 5px; cursor: pointer; }
+    pre { background: #f5f5f5; padding: 10px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Widget Server Connection Test</h1>
+  <p>This page tests if the widget files are accessible from the server.</p>
+  
+  <div class="test info">
+    <strong>Widget Server URL:</strong> <span id="server-url">http://localhost:4173</span>
+  </div>
+  
+  <div id="results"></div>
+  
+  <button onclick="testConnection()">Test Connection</button>
+  <button onclick="testAll()">Test All Files</button>
+  
+  <script>
+    const baseUrl = 'http://localhost:4173';
+    const results = document.getElementById('results');
+    
+    function addResult(title, message, type = 'info', details = '') {
+      const div = document.createElement('div');
+      div.className = `test ${type}`;
+      div.innerHTML = `
+        <strong>${title}</strong><br>
+        ${message}
+        ${details ? '<pre>' + details + '</pre>' : ''}
+      `;
+      results.appendChild(div);
+    }
+    
+    async function testConnection() {
+      results.innerHTML = '';
+      addResult('Testing', 'Checking server connection...', 'info');
+      
+      try {
+        const response = await fetch(baseUrl + '/qurve-ai-widget.js', { method: 'HEAD' });
+        if (response.ok) {
+          addResult('✓ Connection Success', 
+            `Server is reachable. Status: ${response.status}`, 
+            'success',
+            `Headers: ${JSON.stringify(Object.fromEntries(response.headers), null, 2)}`
+          );
+        } else {
+          addResult('✗ Connection Failed', 
+            `Server returned status: ${response.status} ${response.statusText}`, 
+            'error'
+          );
+        }
+      } catch (error) {
+        addResult('✗ Connection Error', 
+          `Cannot connect to server: ${error.message}`, 
+          'error',
+          `Make sure:\n1. Widget server is running (npm run preview in qurve-widget-script)\n2. Server is on port 4173\n3. No firewall is blocking the connection`
+        );
+      }
+    }
+    
+    async function testAll() {
+      results.innerHTML = '';
+      addResult('Testing All Files', 'Checking widget files...', 'info');
+      
+      const files = [
+        { name: 'JavaScript', url: '/qurve-ai-widget.js', required: true },
+        { name: 'CSS', url: '/vite-project.css', required: true }
+      ];
+      
+      for (const file of files) {
+        try {
+          const response = await fetch(baseUrl + file.url);
+          if (response.ok) {
+            const contentType = response.headers.get('content-type');
+            const size = response.headers.get('content-length');
+            addResult(
+              `✓ ${file.name} File`, 
+              `Found at ${file.url}\nContent-Type: ${contentType}\nSize: ${size || 'unknown'} bytes`,
+              'success'
+            );
+          } else {
+            addResult(
+              `✗ ${file.name} File`, 
+              `Not found: ${response.status} ${response.statusText}`,
+              file.required ? 'error' : 'info'
+            );
+          }
+        } catch (error) {
+          addResult(
+            `✗ ${file.name} File`, 
+            `Error: ${error.message}`,
+            file.required ? 'error' : 'info'
+          );
+        }
+      }
+      
+      // Try to load the script
+      addResult('Testing Script Load', 'Attempting to load widget script...', 'info');
+      const script = document.createElement('script');
+      script.src = baseUrl + '/qurve-ai-widget.js';
+      script.onload = () => {
+        addResult('✓ Script Loaded', 'Widget script loaded successfully!', 'success');
+        if (typeof window.initQurveAIWidget === 'function') {
+          addResult('✓ Function Available', 'initQurveAIWidget function is available', 'success');
+        } else {
+          addResult('✗ Function Missing', 'initQurveAIWidget function is NOT available', 'error');
+        }
+      };
+      script.onerror = () => {
+        addResult('✗ Script Load Failed', 'Failed to load widget script', 'error');
+      };
+      document.head.appendChild(script);
+    }
+    
+    // Auto-test on load
+    window.addEventListener('load', () => {
+      setTimeout(testAll, 500);
+    });
+  </script>
+</body>
+</html>
+
+
+
+
